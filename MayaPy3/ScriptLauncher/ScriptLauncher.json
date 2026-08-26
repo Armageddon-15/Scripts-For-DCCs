@@ -1,0 +1,24 @@
+{
+  "scripts": [
+    {
+      "path": "../scripts/BakeNormalWithMask.py",
+      "name": "Bake Normal With Mask",
+      "description": "将来源模型的法线按目标模型顶点色 R 通道遮罩混合，并把结果编码到 normalEncoded UV Set。使用前先选择目标模型，最后选择法线来源模型。"
+    },
+    {
+      "path": "../scripts/BakeNormalWithMask_py37.py",
+      "name": "Bake Normal With Mask 2",
+      "description": "Bake Normal With Mask 但是旧版本"
+    },
+    {
+      "path": "../scripts/SphereToCard.py",
+      "name": "Sphere To Card",
+      "description": "将小球模型改为朝上的面片，使用前确保每个小球都是单独的模型，选择所有小球（不要选择组）后执行脚本即可"
+    },
+    {
+      "path": "../scripts/SeparetlyExportFbx.py",
+      "name": "Separately Export tFbx",
+      "description": "每个选择的模型都导出一个fbx，名称按模型名称"
+    }
+  ]
+}
