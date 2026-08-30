@@ -10,7 +10,22 @@ For maya 2024 using python 3.10
 
 请确定maya已经安装了pymel
 
+没有安装的话打开cmd，输入如下字符：
+
+    "C:\Program Files\Autodesk\Maya2024\bin\mayapy.exe" -m pip install pymel
+
+如果maya的安装路径自己改过，那按自己的路径修改一下
+
+[参考文档](https://help.autodesk.com/view/MAYAUL/2024/ENU/?guid=GUID-2AA5EFCE-53B1-46A0-8E43-4CD0B2C72FB4)
+
 # 插件安装
+
+## 自动安装
+将 `installArmageddon.py` 拖入maya中，看到shelf上有一个ARMW的图标后重启maya
+
+如果安装好提示没装pymel那就按上文提到的，安装pymel
+
+## 手动安装
 
 下载好文件先解压到你觉得合适的路径，比如：
 
@@ -49,6 +64,8 @@ For maya 2024 using python 3.10
 可以在左上角的settings中从scroll和tab中更换布局
 
 可以停靠在多数maya窗口旁
+
+可以更改语言，包括中文和英文
 
 # 主要功能
 
@@ -110,3 +127,8 @@ For maya 2024 using python 3.10
 ## ADV辅助
 
 做动画时会选中很多控制器一起移动，除了让绑定再加个控制器或者选择集，也可以用这个功能快速选择像手指一样的控制器
+
+
+# 独立脚本GUI
+
+scripts下有一些独立脚本，如果不想手动放到shelf上，可以通过拖拽 [InstallScriptLauncher.py](ScriptLauncher/InstallScriptLauncher.py) 到maya中安装一个执行脚本的gui，和劲爆羊的用法类似
