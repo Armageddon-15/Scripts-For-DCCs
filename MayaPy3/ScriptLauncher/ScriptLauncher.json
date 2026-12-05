@@ -17,8 +17,13 @@
     },
     {
       "path": "../scripts/SeparetlyExportFbx.py",
-      "name": "Separately Export tFbx",
+      "name": "Separately Export to Fbx",
       "description": "每个选择的模型都导出一个fbx，名称按模型名称"
+    },
+    {
+      "path": "../scripts/quality_quadrangulate.py",
+      "name": "Quad Pair",
+      "description": "在对象模式选择多边形模型后执行。按四边面形状和相邻边流配对三角面，保留 UV 接缝、材质边界与硬边，可一次撤销。"
     }
   ]
 }
