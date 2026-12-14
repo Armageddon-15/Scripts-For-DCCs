@@ -1,6 +1,11 @@
 {
   "scripts": [
     {
+      "path": "../scripts/ImportSceneOverwrite.py",
+      "name": "Overwrite Import Scene",
+      "description": "选择 .ma 或 .mb 导入。模型去掉命名空间后加 _New 后缀，重名时自动编号。材质和其他可覆盖的同名节点按原规则更新。源文件中的引用会转为本地节点，建议先保存当前场景。"
+    },
+    {
       "path": "../scripts/BakeNormalWithMask.py",
       "name": "Bake Normal With Mask",
       "description": "将来源模型的法线按目标模型顶点色 R 通道遮罩混合，并把结果编码到 normalEncoded UV Set。使用前先选择目标模型，最后选择法线来源模型。"
@@ -21,7 +26,7 @@
       "description": "每个选择的模型都导出一个fbx，名称按模型名称"
     },
     {
-      "path": "../scripts/quality_quadrangulate.py",
+      "path": "../scripts/QualityQuadrangulate.py",
       "name": "Quad Pair",
       "description": "在对象模式选择多边形模型后执行。按四边面形状和相邻边流配对三角面，保留 UV 接缝、材质边界与硬边，可一次撤销。"
     }

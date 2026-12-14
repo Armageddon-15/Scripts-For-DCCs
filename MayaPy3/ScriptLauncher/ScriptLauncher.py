@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """A JSON-driven launcher for registered Maya Python scripts.
 
 Run this file in Maya directly, or open it from the shelf button created by
@@ -9,10 +10,12 @@ Scripts are registered in the sibling ``ScriptLauncher.json`` file.
 
 from __future__ import absolute_import, print_function
 
+import io
 import json
 import os
 import sys
 import traceback
+from collections import OrderedDict
 
 import maya.cmds as cmds
 
@@ -23,13 +26,14 @@ WINDOW_TITLE = u"MayaPy3 脚本启动器"
 _ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 _MAYAPY3_DIR = os.path.dirname(_ROOT_DIR)
 _REGISTRY_PATH = os.path.join(_ROOT_DIR, "ScriptLauncher.json")
-_SCRIPT_ENTRIES = {}
+_TEXT_TYPE = type(u"")
+_SCRIPT_ENTRIES = OrderedDict()
 _CONTROLS = {}
 
 
 def _mayaMessage(message, error=False):
     """Write a message both to Maya and to the launcher's status line."""
-    message = str(message)
+    message = _TEXT_TYPE(message)
     status = _CONTROLS.get("status")
     if status and cmds.control(status, exists=True):
         cmds.text(status, edit=True, label=message)
@@ -46,7 +50,7 @@ def _mayaMessage(message, error=False):
 
 def _loadRegistry():
     """Load and validate script entries from ``ScriptLauncher.json``."""
-    with open(_REGISTRY_PATH, "r", encoding="utf-8") as registry_file:
+    with io.open(_REGISTRY_PATH, "r", encoding="utf-8") as registry_file:
         registry = json.load(registry_file)
 
     raw_entries = registry.get("scripts")
@@ -60,20 +64,20 @@ def _loadRegistry():
 
         relative_path = raw_entry.get("path")
         name = raw_entry.get("name")
-        description = raw_entry.get("description", "")
-        if not isinstance(relative_path, str) or not relative_path.strip():
+        description = raw_entry.get("description", u"")
+        if not isinstance(relative_path, _TEXT_TYPE) or not relative_path.strip():
             raise ValueError(u"第 {} 项缺少有效的 path".format(index))
-        if not isinstance(name, str) or not name.strip():
+        if not isinstance(name, _TEXT_TYPE) or not name.strip():
             raise ValueError(u"第 {} 项缺少有效的 name".format(index))
-        if not isinstance(description, str):
+        if not isinstance(description, _TEXT_TYPE):
             raise ValueError(u"第 {} 项的 description 必须是字符串".format(index))
 
         relative_path = relative_path.strip().replace("/", os.sep)
         full_path = os.path.abspath(os.path.join(_ROOT_DIR, relative_path))
         try:
-            inside_root = os.path.commonpath(
-                [_MAYAPY3_DIR, full_path]
-            ) == _MAYAPY3_DIR
+            relative_to_root = os.path.relpath(full_path, _MAYAPY3_DIR)
+            inside_root = (relative_to_root != os.pardir and
+                           not relative_to_root.startswith(os.pardir + os.sep))
         except ValueError:
             inside_root = False
         if not inside_root:
@@ -195,7 +199,9 @@ def runSelected(*_args):
     try:
         # Compiling bytes lets Python honor a source file's encoding declaration.
         with open(path, "rb") as source_file:
-            code = compile(source_file.read(), path, "exec")
+            # Python 2 implicitly encodes Unicode traceback filenames as ASCII.
+            filename = path.encode(sys.getfilesystemencoding()) if sys.version_info[0] == 2 else path
+            code = compile(source_file.read(), filename, "exec", dont_inherit=True)
         exec(code, namespace, namespace)
     except Exception:
         traceback.print_exc()

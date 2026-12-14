@@ -1,7 +1,7 @@
 """Quality-weighted triangle pairing with local edge-flow refinement for Maya.
 
 Select polygon objects and run Quad Pair in ScriptLauncher, or call
-quadrangulate_selected(solver_python=...). The solver needs scipy.optimize.milp
+quadrangulateSelected(solver_python=...). The solver needs scipy.optimize.milp
 (SciPy 1.9+), either in Maya or in the specified external Python environment.
 Configure an external interpreter with MAYA_QUAD_SOLVER_PYTHON or Maya's
 qualityQuadrangulateSolverPython string optionVar.
@@ -19,14 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 
 
-try:
-    from dcc_mcp_maya import check_maya_cancelled
-except ImportError:  # Also runs without the Maya MCP adapter.
-    def check_maya_cancelled():
-        pass
-
-
-def _refine_flow(rows, chosen, faces, points, barriers):
+def _refineFlow(rows, chosen, faces, points, barriers):
     """Exchange a paired triangle with its free neighbor if the surrounding strip improves."""
     blocked = {tuple(edge) for edge in barriers}
     pair_faces = {}
@@ -78,7 +71,7 @@ def _refine_flow(rows, chosen, faces, points, barriers):
             value += max(0., cosine) ** 2
         return value / 2
 
-    def local_score(idx, removed):
+    def localScore(idx, removed):
         score = scores[idx]
         for side in sides(idx):
             if side in blocked:
@@ -95,14 +88,13 @@ def _refine_flow(rows, chosen, faces, points, barriers):
     # Every accepted exchange increases shape + actual neighbor alignment,
     # preserves the quad count and keeps the original matching constraints.
     for _ in range(12):
-        check_maya_cancelled()
         changed = False
         for edge, first, second, _shape_score in rows:
             a, b = occupied.get(first), occupied.get(second)
             if (a is None) == (b is None):
                 continue
             old = b if a is None else a
-            if local_score(edge, old) <= local_score(old, old) + 0.02:
+            if localScore(edge, old) <= localScore(old, old) + 0.02:
                 continue
             for side in sides(old):
                 active_sides[side].remove(old)
@@ -137,10 +129,10 @@ def _solve(graph):
     chosen = solution.x > 0.5
     if np.any(incidence @ chosen.astype(float) > 1):
         raise RuntimeError("Solver returned overlapping pairs.")
-    return _refine_flow(rows, edge_ids[chosen].astype(int).tolist(), faces, points, barriers)
+    return _refineFlow(rows, edge_ids[chosen].astype(int).tolist(), faces, points, barriers)
 
 
-def _run_solver(graph, python):
+def _runSolver(graph, python):
     if not python:
         try:
             return _solve(graph)
@@ -181,7 +173,7 @@ def _materials(mesh):
     return [names[i] if i >= 0 else None for i in indices]
 
 
-def _uv_sets(mesh, faces):
+def _uvSets(mesh, faces):
     sets = {}
     for name in mesh.getUVSetNames():
         counts, indices = mesh.getAssignedUVs(name)
@@ -193,11 +185,11 @@ def _uv_sets(mesh, faces):
     return sets
 
 
-def _edge_key(iterator):
+def _edgeKey(iterator):
     return tuple(sorted((iterator.vertexId(0), iterator.vertexId(1))))
 
 
-def _protected_edges(mesh):
+def _protectedEdges(mesh):
     from maya import cmds
     from maya.api import OpenMaya as om
 
@@ -207,10 +199,8 @@ def _protected_edges(mesh):
     weights = cmds.polyCrease(mesh.dagPath().fullPathName() + ".e[*]", query=True, value=True)
     creases = {idx for idx, value in enumerate(weights or []) if value > 0}
     while not edges.isDone():
-        if edges.index() % 4096 == 0:
-            check_maya_cancelled()
         if edges.onBoundary() or not edges.isSmooth or edges.index() in creases:
-            protected.add(_edge_key(edges))
+            protected.add(_edgeKey(edges))
         edges.next()
     return protected
 
@@ -236,7 +226,7 @@ def _score(loop, points, normal_a, normal_b):
                  - 0.39 * (fold / 50) ** 1.5 - 0.14 * min(opposite, 2), 5)
 
 
-def _candidate_pairs(mesh, faces, materials, uv_sets, protected):
+def _candidatePairs(mesh, faces, materials, uv_sets, protected):
     from maya.api import OpenMaya as om
 
     points = mesh.getPoints(om.MSpace.kWorld)
@@ -246,9 +236,7 @@ def _candidate_pairs(mesh, faces, materials, uv_sets, protected):
     edges = om.MItMeshEdge(mesh.dagPath())
     while not edges.isDone():
         edge_id = edges.index()
-        if edge_id % 4096 == 0:
-            check_maya_cancelled()
-        endpoints = _edge_key(edges)
+        endpoints = _edgeKey(edges)
         neighbors = edges.getConnectedFaces()
         edges.next()
         if len(neighbors) != 2:
@@ -281,8 +269,6 @@ def _signatures(faces, materials, uv_sets, pairs=()):
     consumed = set(merged.values())
     signatures = Counter()
     for i, face in enumerate(faces):
-        if i % 4096 == 0:
-            check_maya_cancelled()
         if i in consumed:
             continue
         partner = merged.get(i)
@@ -306,11 +292,11 @@ def _process(shape, python):
     pairs = []
     if triangles >= 2:
         materials = _materials(mesh)
-        uvs = _uv_sets(mesh, faces)
-        protected = _protected_edges(mesh)
-        rows, points, barriers = _candidate_pairs(mesh, faces, materials, uvs, protected)
+        uvs = _uvSets(mesh, faces)
+        protected = _protectedEdges(mesh)
+        rows, points, barriers = _candidatePairs(mesh, faces, materials, uvs, protected)
         if rows:
-            chosen = set(_run_solver((faces, rows, points, barriers), python))
+            chosen = set(_runSolver((faces, rows, points, barriers), python))
             pairs = [(a, b) for idx, a, b, _ in rows if idx in chosen]
             used_faces = {face for pair in pairs for face in pair}
             if len(used_faces) != 2 * len(pairs) or len(chosen) != len(pairs):
@@ -323,14 +309,14 @@ def _process(shape, python):
                 mesh = _mesh(shape)
                 after = _faces(mesh)
                 if ([tuple(p) for p in mesh.getPoints()] != positions
-                        or _protected_edges(mesh) != protected
-                        or _signatures(after, _materials(mesh), _uv_sets(mesh, after)) != expected):
+                        or _protectedEdges(mesh) != protected
+                        or _signatures(after, _materials(mesh), _uvSets(mesh, after)) != expected):
                     raise RuntimeError("Mesh, UV or material verification failed for " + shape)
     return {"shape": shape, "pairs": len(pairs), "triangles": triangles - 2 * len(pairs),
             "quads": sum(len(face) == 4 for face in faces) + len(pairs)}
 
 
-def quadrangulate_selected(solver_python=None):
+def quadrangulateSelected(solver_python=None):
     """Quadrangulate selected mesh objects in place, as one undoable action."""
     from maya import cmds
 
@@ -379,4 +365,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--solve"]:
         print(json.dumps(_solve(json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")))))
     else:
-        quadrangulate_selected()
+        quadrangulateSelected()

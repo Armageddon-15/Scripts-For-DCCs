@@ -5,6 +5,10 @@ shelf when necessary and adds one button that opens ``ScriptLauncher.py``.
 Running this file from Maya's Python Script Editor performs the same install.
 """
 
+# Keep this drag-and-drop entry point ASCII-only so saving it as either UTF-8
+# or a Windows ANSI code page cannot break Python's source decoding.
+# Unicode escapes preserve the Chinese UI strings at runtime.
+
 from __future__ import absolute_import, print_function
 
 import os
@@ -27,7 +31,7 @@ def _displayInfo(message):
     """Show an installation message in Maya."""
     try:
         import maya.api.OpenMaya as om
-        om.MGlobal.displayInfo(str(message))
+        om.MGlobal.displayInfo(message)
     except Exception:
         print(message)
 
@@ -36,7 +40,7 @@ def _displayError(message):
     """Show an installation error in Maya."""
     try:
         import maya.api.OpenMaya as om
-        om.MGlobal.displayError(str(message))
+        om.MGlobal.displayError(message)
     except Exception:
         print(message)
 
@@ -72,19 +76,21 @@ def _launcherCommand():
     """Build a portable shelf command resolved through Maya's module path."""
     return (
         "import os\n"
-        "import runpy\n"
         "import maya.cmds as cmds\n"
         "_slModuleRoot = cmds.moduleInfo(moduleName={!r}, path=True)\n"
         "_slLauncher = os.path.join("
         "_slModuleRoot, 'ScriptLauncher', 'ScriptLauncher.py')\n"
-        "runpy.run_path(_slLauncher, run_name='__main__')"
+        "_slGlobals = dict(__file__=_slLauncher, __name__='__main__')\n"
+        "with open(_slLauncher, 'rb') as _slFile:\n"
+        "    _slCode = compile(_slFile.read(), 'ScriptLauncher.py', 'exec', 0, True)\n"
+        "exec(_slCode, _slGlobals, _slGlobals)"
     ).format(MODULE_NAME)
 
 
 def install(*_args):
     """Create the AA01 shelf and add the launcher button once."""
     if not os.path.isfile(_LAUNCHER_PATH):
-        _displayError(u"找不到启动器: {}".format(_LAUNCHER_PATH))
+        _displayError(u"\u627e\u4e0d\u5230\u542f\u52a8\u5668: {}".format(_LAUNCHER_PATH))
         return False
 
     shelfTop = _shelfTopLevel()
@@ -99,20 +105,23 @@ def install(*_args):
             edit=True,
             label=BUTTON_NAME,
             imageOverlayLabel=BUTTON_ICON_LABEL,
-            annotation=u"打开 MayaPy3 脚本启动器",
+            annotation=u"\u6253\u5f00 MayaPy3 \u811a\u672c\u542f\u52a8\u5668",
             sourceType="python",
             command=_launcherCommand(),
         )
         cmds.tabLayout(shelfTop, edit=True, selectTab=shelf)
         mel.eval("saveAllShelves $gShelfTopLevel;")
-        _displayInfo(u"AA01 Shelf 中已经存在 ScriptLauncher，按钮名称已更新。")
+        _displayInfo(
+            u"AA01 Shelf \u4e2d\u5df2\u7ecf\u5b58\u5728 ScriptLauncher\uff0c"
+            u"\u6309\u94ae\u540d\u79f0\u5df2\u66f4\u65b0\u3002"
+        )
         return True
 
     cmds.shelfButton(
         parent=shelf,
         label=BUTTON_NAME,
         imageOverlayLabel=BUTTON_ICON_LABEL,
-        annotation=u"打开 MayaPy3 脚本启动器",
+        annotation=u"\u6253\u5f00 MayaPy3 \u811a\u672c\u542f\u52a8\u5668",
         image1="pythonFamily.png",
         style="iconOnly",
         sourceType="python",
@@ -125,10 +134,16 @@ def install(*_args):
     try:
         mel.eval("saveAllShelves $gShelfTopLevel;")
     except Exception as exc:
-        _displayError(u"按钮已创建，但保存 Shelf 失败: {}".format(exc))
+        _displayError(
+            u"\u6309\u94ae\u5df2\u521b\u5efa\uff0c\u4f46\u4fdd\u5b58 Shelf "
+            u"\u5931\u8d25: {}".format(exc)
+        )
         return False
 
-    _displayInfo(u"已将脚本启动器安装到 AA01 Shelf。")
+    _displayInfo(
+        u"\u5df2\u5c06\u811a\u672c\u542f\u52a8\u5668\u5b89\u88c5\u5230 "
+        u"AA01 Shelf\u3002"
+    )
     return True
 
 
